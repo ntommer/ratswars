@@ -205,26 +205,48 @@
       <p>YOLO says the Ju-Ju is balanced... for now. But deep in the darkest drainpipe, DADDIO is still sulking, and he has unresolved issues.</p>
       <p>Thank you for playing RATS WARS. May the Ju-Ju be with you....</p>`
   };
-  let crawlDone = null, crawlTimer = null;
+  let crawlDone = null, crawlTimer = null, crawlRaf = 0, crawlRun = 0;
   function playCrawl(which, done) {
     crawlDone = done;
+    const run = ++crawlRun;
     show('crawl', 'title');
     const intro = $('crawl-intro'), logo = $('crawl-logo'), text = $('crawl-text');
-    [intro, logo, text].forEach(el => el.classList.remove('go'));
+    [intro, logo].forEach(el => el.classList.remove('go'));
+    cancelAnimationFrame(crawlRaf);
     text.innerHTML = CRAWLS[which];
+    text.style.visibility = 'hidden';
+    text.style.transform = 'translateX(-50%) rotateX(28deg) translateY(0px)';
     intro.textContent = which === 'ending' ? 'Meanwhile, in a galactic sewer slightly closer to you....' : 'Not that long ago, in a galactic sewer near you....';
-    void text.offsetWidth;
+    void intro.offsetWidth;
     intro.classList.add('go');
     clearTimeout(crawlTimer);
     crawlTimer = setTimeout(() => {
       logo.classList.add('go'); A.sfx('fanfare'); warp(0.03);
-      crawlTimer = setTimeout(() => {
-        text.classList.add('go');
-        crawlTimer = setTimeout(finishCrawl, 46000);
-      }, 1500);
+      crawlTimer = setTimeout(() => scrollCrawl(run), 1500);
     }, 3800);
   }
-  function finishCrawl() { clearTimeout(crawlTimer); const d = crawlDone; crawlDone = null; if (d) d(); }
+  // Move the text up a little every frame until it has faded into the distance.
+  function scrollCrawl(run) {
+    const text = $('crawl-text');
+    text.style.visibility = 'visible';
+    const speed = Math.max(42, window.innerHeight * 0.075); // pixels per second (in the tilted plane)
+    let y = 0, last = performance.now(), goneFor = 0;
+    function step(now) {
+      if (run !== crawlRun || screen !== 'crawl') return;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      y -= speed * dt;
+      text.style.transform = `translateX(-50%) rotateX(28deg) translateY(${y.toFixed(1)}px)`;
+      const r = text.getBoundingClientRect();
+      if (r.bottom < window.innerHeight * 0.2) goneFor += dt; // the last line has drifted away
+      if (goneFor > 1.2) { finishCrawl(); return; }
+      crawlRaf = requestAnimationFrame(step);
+    }
+    crawlRaf = requestAnimationFrame(step);
+  }
+  function finishCrawl() {
+    clearTimeout(crawlTimer); cancelAnimationFrame(crawlRaf); crawlRun++;
+    const d = crawlDone; crawlDone = null; if (d) d();
+  }
   $('btn-skip').addEventListener('click', () => { A.sfx('tap'); finishCrawl(); });
 
   // ════════════════════════════════════════════════════════════════════════
@@ -303,6 +325,61 @@
   //  BATTLE
   // ════════════════════════════════════════════════════════════════════════
   let game = null, busy = true, pendingStat = null, token = 0;
+  let finalWarned = false, lastStandWarned = { player: false, cpu: false };
+
+  // Tension: warnings for the last rounds and when someone is down to one card.
+  function tensionPrefix() {
+    const g = game, L = g.level;
+    let prefix = '';
+    if (L.roundLimit && g.round <= L.roundLimit) {
+      const left = L.roundLimit - g.round + 1;
+      if (left <= 3) {
+        prefix = left === 1 ? '⏳ LAST ROUND! ' : `⏳ ${left} ROUNDS LEFT! `;
+        $('battle').classList.add('final');
+        A.setSpeed(1.18); A.sfx('heartbeat');
+        if (!finalWarned) {
+          finalWarned = true;
+          const diff = g.player.length - g.cpu.length;
+          toast(diff > 0 ? `⏳ FINAL ROUNDS — you lead by ${diff}. Hold on!` : diff < 0 ? `⏳ FINAL ROUNDS — you're behind by ${-diff}. Fight back!` : '⏳ FINAL ROUNDS — dead even!', 'red');
+        }
+      }
+    }
+    if (L.mode !== 'boss') {
+      if (g.player.length <= L.teamSize && !lastStandWarned.player) { lastStandWarned.player = true; A.sfx('heartbeat'); toast(L.teamSize > 1 ? '😰 LAST STAND! These are your final fighters!' : '😰 LAST STAND! This is your final card!', 'red'); }
+      if (g.cpu.length <= L.teamSize && !lastStandWarned.cpu) { lastStandWarned.cpu = true; toast(L.teamSize > 1 ? '🎯 They are down to their LAST fighters. Finish them!' : '🎯 They are down to their LAST card. Finish them!'); }
+      if (g.player.length > L.teamSize) lastStandWarned.player = false;
+      if (g.cpu.length > L.teamSize) lastStandWarned.cpu = false;
+    } else if (g.player.length === 1 && !lastStandWarned.player) { lastStandWarned.player = true; A.sfx('heartbeat'); toast('😰 ONE HERO LEFT! Make it count!', 'red'); }
+    return prefix;
+  }
+
+  // Enemy trash talk
+  const QUIPS = {
+    default: {
+      win: ['Heh heh. Mine now.', 'Is that all you got?', 'Too slow, rookie!', 'Another one for my collection!', 'You fight like a hamster!', 'This is MY bar, pal.'],
+      lose: ['Lucky shot!', 'Hey! That was my favorite!', "Grrr... you'll pay for that.", "That doesn't count!", 'Beginner\'s luck, I tell ya.'],
+      tie: ['Huh. Nobody blinks.', 'Even steven... for now.']
+    },
+    catcat: {
+      win: ['BZZT. TARGET NEUTRALIZED. MEOW.', 'RESISTANCE IS... PURR-TILE.', 'CALCULATED. BZZT.'],
+      lose: ['ERROR. ERROR. HISSSS.', 'RECALIBRATING... BZZT.', 'THIS UNIT IS DISPLEASED.'],
+      tie: ['STALEMATE DETECTED. BZZT.']
+    },
+    procutto: {
+      win: ['Kneel, rebel scum!', 'You are no match for my cunning.', 'Into the dungeon with you!', 'Delicious. Like a fine aged ham.'],
+      lose: ['Impossible! GUARDS!', 'A mere scratch...', 'You will regret that, rodent!', 'Who let these rebels in here?!'],
+      tie: ['You stall the inevitable.']
+    }
+  };
+  function quip(outcome) {
+    if (Math.random() > 0.5) return;
+    const who = game.level.taunt.speaker, c = RW.BY_ID[who];
+    const pool = (QUIPS[who] || QUIPS.default)[outcome];
+    const line = pool[Math.floor(Math.random() * pool.length)];
+    const t = document.createElement('div'); t.className = 'toast quip';
+    t.innerHTML = `<img src="${src(c.image)}" alt=""><div><b>${c.name}</b>${line}</div>`;
+    $('toasts').appendChild(t); setTimeout(() => t.remove(), 2700);
+  }
 
   function startLevel(id) {
     game = RW.createGame(id);
@@ -317,7 +394,10 @@
     $('battle').classList.toggle('has-events', !!L.events);
     $('battle').classList.toggle('solo', L.teamSize === 1);
     if (boss) $('boss-pips').innerHTML = '<i></i>'.repeat(game.boss.maxHp);
-    $('enemy-label').textContent = L.id === 1 ? 'THUGS' : L.id === 2 ? "TUB O'S GANG" : 'THE ORDER';
+    $('enemy-label').innerHTML = (L.id === 1 ? 'THUGS' : L.id === 2 ? "TUB O'S GANG" : 'THE ORDER') + (L.homeTurf ? `<span class="turf">🏠 HOME TURF +${L.homeTurf}</span>` : '');
+    $('tug').classList.toggle('hidden', boss);
+    $('battle').classList.remove('final');
+    finalWarned = false; lastStandWarned = { player: false, cpu: false };
     $('event-banner').classList.add('hidden');
     $('enemy-row').innerHTML = ''; $('player-row').innerHTML = '';
     show('battle', boss ? 'boss' : 'battle');
@@ -420,6 +500,9 @@
       if (animate && cc.textContent !== String(g.cpu.length)) bump(cc);
       if (animate && pot.textContent !== String(g.pot.length)) bump($('pot-box'));
       pc.textContent = g.player.length; cc.textContent = g.cpu.length; pot.textContent = g.pot.length;
+      const share = g.player.length + g.cpu.length ? g.player.length / (g.player.length + g.cpu.length) : 0.5;
+      $('tug-fill').style.width = (share * 100) + '%';
+      $('tug').classList.toggle('hot', Math.abs(g.player.length - g.cpu.length) <= 2);
       $('pot-box').classList.toggle('empty', g.pot.length === 0);
     }
     const L = g.level;
@@ -453,12 +536,13 @@
     A.sfx('flip');
     await sleep(650); if (t !== token) return;
 
+    const prefix = (game.round > (game.level.roundLimit || 1e9) ? '⚡ SUDDEN DEATH! ' : '') + tensionPrefix();
     if (game.picker === 'player') {
       busy = false;
-      announce(`${game.round > (game.level.roundLimit || 1e9) ? '⚡ SUDDEN DEATH! ' : ''}YOUR MOVE — PICK A STAT${topsy() ? ' (LOWEST WINS!)' : ''}`, 'you');
+      announce(`${prefix ? prefix + '<br>' : ''}YOUR MOVE — PICK A STAT${topsy() ? ' (LOWEST WINS!)' : ''}`, 'you');
       renderStatButtons('choose'); renderPowerups();
     } else {
-      announce('ENEMY IS CHOOSING<span class="dots"></span>', 'enemy');
+      announce(`${prefix ? prefix + '<br>' : ''}ENEMY IS CHOOSING<span class="dots"></span>`, 'enemy');
       renderStatButtons('locked');
       await sleep(1100); if (t !== token) return;
       pendingStat = RW.cpuChooseStat(game);
@@ -600,6 +684,8 @@
       stamp(boss ? 'STALEMATE!<small>EVERYONE REGROUPS</small>' : 'STANDOFF!<small>CARDS GO TO THE CHEDDAR POT</small>', 'tie');
       A.sfx('tie'); flash('gold');
     }
+
+    setTimeout(() => { if (t === token) quip(youWin ? 'lose' : youLose ? 'win' : 'tie'); }, 700);
 
     // boss damage
     if (boss && youWin) {
@@ -743,6 +829,7 @@
         <li>Higher total wins, and the winner <b>captures</b> the loser's cards.</li>
         <li>On a tie, the cards go into the <b>🧀 Cheddar Pot</b>. The next winner grabs the whole pot.</li>
         <li>Capture every card, or have the most when the rounds run out. If it's tied, it's <b>SUDDEN DEATH</b>.</li>
+        <li>🏠 <b>HOME TURF</b>: enemies fighting on their own turf get <b>+1</b> on every clash, so a tie on paper is a loss.</li>
       </ul>
       <h3>POWER-UPS (TAP BEFORE A CLASH)</h3>
       <ul class="rule-list">${Object.values(P).map(p => `<li>${p.icon} <b>${p.name}</b>: ${p.text}</li>`).join('')}

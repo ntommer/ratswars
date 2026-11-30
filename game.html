@@ -9,7 +9,7 @@
   <link rel="icon" href="images/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="game/style.css?v=2">
+  <link rel="stylesheet" href="game/style.css?v=3">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -103,6 +103,7 @@
       <div class="score pot" id="pot-box"><div class="score-label">🧀 POT</div><div class="score-num" id="pot-count">0</div></div>
       <div class="score you"><div class="score-label">YOU</div><div class="score-num" id="player-count">6</div></div>
     </div>
+    <div class="tug" id="tug" title="Who's winning the card war"><div class="tug-fill" id="tug-fill"></div><div class="tug-mid"></div></div>
     <div class="bossbar hidden" id="bossbar">
       <div class="bossbar-name">👑 KING PROCUTTO <span id="boss-rage"></span></div>
       <div class="bossbar-track"><div class="bossbar-fill" id="boss-fill"></div><div class="bossbar-pips" id="boss-pips"></div></div>
@@ -161,8 +162,8 @@
   </div>
 </div>
 
-<script src="game/engine.js?v=2"></script>
-<script src="game/audio.js?v=2"></script>
-<script src="game/ui.js?v=2"></script>
+<script src="game/engine.js?v=3"></script>
+<script src="game/audio.js?v=3"></script>
+<script src="game/ui.js?v=3"></script>
 </body>
 </html>

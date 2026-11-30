@@ -93,15 +93,16 @@ button { font: inherit; color: inherit; }
   -webkit-text-stroke: 2px var(--gold); letter-spacing: 6px; }
 .crawl-logo.go { animation: logo-recede 6s ease-in forwards; }
 @keyframes logo-recede { 0% { opacity: 1; transform: translate(-50%,-50%) scale(2.6); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(.05); } }
-.crawl-viewport { position: absolute; inset: 0; perspective: 320px; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 100%); }
-.crawl-text { position: absolute; left: 50%; width: min(92vw, 440px); top: 100%; transform-origin: 50% 100%;
-  transform: translateX(-50%) rotateX(24deg) translateY(0); color: var(--gold); text-align: justify; font-size: 1.35rem; font-weight: 700; line-height: 1.45; }
+/* The crawl is moved by JavaScript, one frame at a time (CSS 3D animations froze on some phones). */
+.crawl-viewport { position: absolute; inset: 0; perspective: 320px; perspective-origin: 50% 0%; overflow: hidden; }
+.crawl-viewport::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 38%; pointer-events: none;
+  background: linear-gradient(to bottom, #05050F 0%, rgba(5,5,15,.85) 35%, rgba(5,5,15,0) 100%); }
+.crawl-text { position: absolute; left: 50%; width: min(92vw, 440px); top: 100%; transform-origin: 50% 0%;
+  transform: translateX(-50%) rotateX(28deg); will-change: transform; visibility: hidden;
+  color: var(--gold); text-align: justify; font-size: 1.35rem; font-weight: 700; line-height: 1.45; }
 .crawl-text h3 { font-family: 'Orbitron', monospace; text-align: center; font-size: 1rem; letter-spacing: 3px; }
 .crawl-text h2 { font-family: 'Orbitron', monospace; text-align: center; font-size: 1.6rem; margin-bottom: 26px; letter-spacing: 3px; }
 .crawl-text p { margin-bottom: 22px; }
-.crawl-text.go { animation: crawl 48s linear forwards; }
-@keyframes crawl { from { transform: translateX(-50%) rotateX(24deg) translateY(0); } to { transform: translateX(-50%) rotateX(24deg) translateY(-260%); } }
 .skip-btn { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); right: 16px; z-index: 5; }
 
 /* ── top bar ── */
@@ -403,3 +404,18 @@ button { font: inherit; color: inherit; }
   .action-row { min-height: 42px; } .pu-btn { padding: 2px; } .fight-btn, .next-btn { padding: 10px 14px; }
   .controls { gap: 6px; }
 }
+
+/* ── tension: tug-of-war bar, final rounds, enemy trash talk ── */
+.tug { position: relative; width: 100%; height: 6px; margin-top: 5px; border-radius: 3px; background: linear-gradient(90deg, #ff2244, #a0102a);
+  overflow: hidden; box-shadow: 0 0 8px rgba(255,51,68,.4); }
+.tug-fill { position: absolute; right: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, #0090ff, var(--cyan));
+  box-shadow: 0 0 10px var(--cyan); transition: width .8s cubic-bezier(.2,1.4,.4,1); }
+.tug-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #fff; opacity: .6; }
+.tug.hot { animation: tug-hot .8s ease-in-out infinite alternate; }
+@keyframes tug-hot { to { box-shadow: 0 0 16px rgba(255,215,0,.9); } }
+.score.enemy .turf { display: block; font-family: 'Orbitron', monospace; font-size: .42rem; letter-spacing: 1px; color: #ff8890; }
+#battle.final .topbar-title small { color: var(--red); animation: blink .6s steps(2) infinite; }
+.toast.quip { display: flex; align-items: center; gap: 8px; text-align: left; border-color: var(--red); color: #ffd0d4;
+  box-shadow: 0 0 16px rgba(255,51,68,.45); font-family: 'Rajdhani', sans-serif; font-size: .95rem; font-weight: 700; letter-spacing: 0; padding: 5px 14px 5px 5px; }
+.toast.quip img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 15%; border: 2px solid var(--red); flex: 0 0 auto; }
+.toast.quip b { font-family: 'Orbitron', monospace; font-size: .5rem; letter-spacing: 1px; color: #ff6677; display: block; }

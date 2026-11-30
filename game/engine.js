@@ -79,16 +79,17 @@
 
   const LEVELS = [
     { id: 1, name: 'THUGS ROW', subtitle: 'The Cantina Duel', mode: 'duel', teamSize: 1,
-      roundLimit: 20, cpuSkill: 0.6, bg: 'images/gallery/Thugs Row.webp',
+      roundLimit: 15, cpuSkill: 0.5, homeTurf: 1, bg: 'images/gallery/Thugs Row.webp',
       tag: '1 VS 1 DUEL',
       briefing: { speaker: 'yolo', lines: [
         'Young one, every legend begins in a dive bar.',
         'Duel the thugs of Thugs Row one card at a time. You can see YOUR stats — choose wisely.',
-        'You and the thugs take turns choosing the stat. Higher number wins both cards. Ties go into the Cheddar Pot for the next winner.'
+        'You and the thugs take turns choosing the stat. Higher number wins both cards. Ties go into the Cheddar Pot.',
+        'Careful: this is THEIR bar. HOME TURF gives them +1 on every clash, so a tie on paper is a loss. Save your power-ups for the big moments!'
       ] },
       taunt: { speaker: 'tubo', line: 'Heh heh heh... another sucker walks into my bar.' } },
     { id: 2, name: "TUB O'S PALACE", subtitle: 'Tag-Team Mayhem', mode: 'tag', teamSize: 2,
-      roundLimit: 16, cpuSkill: 0.8, bg: 'images/gallery/TUBOs Palace.webp',
+      roundLimit: 16, cpuSkill: 0.8, homeTurf: 1, bg: 'images/gallery/TUBOs Palace.webp',
       tag: '2 VS 2 TAG TEAM',
       briefing: { speaker: 'jack', lines: [
         "Tub O's palace. Smells like old cheese and bad decisions. I love it.",
@@ -97,7 +98,7 @@
       ] },
       taunt: { speaker: 'tubo', line: 'Bring your friends. I am VERY hungry.' } },
     { id: 3, name: 'ICE PLANET CUBE', subtitle: 'Storms of Chaos', mode: 'tag', teamSize: 2, events: true,
-      roundLimit: 16, cpuSkill: 0.95, bg: 'images/gallery/Frozen Ham.webp',
+      roundLimit: 16, cpuSkill: 0.95, homeTurf: 1, bg: 'images/gallery/Frozen Ham.webp',
       tag: '2 VS 2 + GALACTIC EVENTS',
       briefing: { speaker: 'lima', lines: [
         'Ice Planet Cube. Cold enough to freeze your whiskers off.',
@@ -223,6 +224,7 @@
     const parts = cards.map(c => ({ card: c, value: cardStat(g, c, stat) }));
     const bonuses = synergies(cards, stat).slice();
     if (side === 'player' && g.boostArmed && !opts.ignoreBoost) bonuses.push({ label: 'CHEDDAR BOOST', amount: BOOST_AMOUNT });
+    if (side === 'cpu' && g.level.homeTurf) bonuses.push({ label: 'HOME TURF', amount: g.level.homeTurf });
     const total = parts.reduce((s, p) => s + p.value, 0) + bonuses.reduce((s, b) => s + b.amount, 0);
     return { parts, bonuses, total };
   }

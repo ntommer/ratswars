@@ -82,6 +82,7 @@
     alarm() { for (let i = 0; i < 3; i++) tone(520, 0.18, { type: 'sawtooth', slide: 260, vol: 0.18, delay: i * 0.22 }); },
     roar() { noise(1.0, { freq: 300, sweep: 80, vol: 0.6 }); tone(70, 1.0, { type: 'sawtooth', slide: 35, vol: 0.4 }); },
     boom() { noise(0.9, { freq: 900, sweep: 60, vol: 0.7 }); tone(60, 0.8, { type: 'sine', slide: 25, vol: 0.6 }); },
+    heartbeat() { tone(55, 0.14, { type: 'sine', vol: 0.6 }); tone(50, 0.16, { type: 'sine', vol: 0.5, delay: 0.2 }); },
     type() { tone(1200 + Math.random() * 300, 0.025, { type: 'square', vol: 0.04 }); },
     star(i) { tone(N(76 + i * 4), 0.35, { type: 'triangle', vol: 0.25 }); tone(N(88 + i * 4), 0.2, { type: 'sine', vol: 0.12, delay: 0.05 }); },
     fanfare() {
